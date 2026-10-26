@@ -2,19 +2,27 @@ name: Keep Alive - Supabase Ping
 
 on:
   schedule:
-    # Roda a cada 3 dias à meia-noite (UTC)
-    - cron: '0 0 */3 * *'
-  workflow_dispatch: # Permite execução manual pelo painel do GitHub
+    # Roda a cada 3 dias às 03:15 (UTC)
+    - cron: '15 3 */3 * *'
+  workflow_dispatch:
 
 jobs:
   ping-supabase:
-    name: Ping Supabase REST API
+    name: Ping Supabase Database
     runs-on: ubuntu-latest
 
     steps:
-      - name: Fazer requisição GET para o Supabase
+      - name: Executar RPC no PostgreSQL
         run: |
-          curl -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/" \
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X POST "${{ secrets.SUPABASE_URL }}/rest/v1/rpc/keep_alive" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Content-Type: application/json")
+          
+          echo "HTTP Status: $STATUS"
+          
+          if [ "$STATUS" -ne 200 ]; then
+            echo "Falha ao pingar o banco de dados!"
+            exit 1
+          fi

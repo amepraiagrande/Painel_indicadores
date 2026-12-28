@@ -10,8 +10,13 @@ jobs:
   ping-supabase:
     name: Ping Supabase Database
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Executar RPC no PostgreSQL
         run: |
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
@@ -25,4 +30,15 @@ jobs:
           if [ "$STATUS" -ne 200 ]; then
             echo "Falha ao pingar o banco de dados!"
             exit 1
+          fi
+
+      - name: Keep GitHub Actions active (commit vazio mensal)
+        run: |
+          if [ "$(date +%d)" = "01" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keep-alive mensal"
+            git push
+          else
+            echo "Hoje não é dia 01, pulando commit."
           fi
